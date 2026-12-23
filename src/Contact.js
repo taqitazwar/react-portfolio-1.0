@@ -266,7 +266,7 @@ const Contact = ({ setCurrentPage }) => {
                 <span>Available for opportunities</span>
               </div>
               <p className="availability-text">
-                I'm currently pursuing my Computer Science degree at Memorial University of Newfoundland and actively seeking co-op opportunities to apply my technical skills in a professional development environment.
+                I completed a year at CoLab Software and am looking for a full-time software development role after graduation from Memorial University. I’m open to relocating.
               </p>
             </div>
           </div>

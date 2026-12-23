@@ -1,0 +1,73 @@
+{
+  "education": [
+    { "program": "BSc in Computer Science", "dates": "May 2022 – Present" },
+    { "program": "Certificate in Business Administration", "dates": "May 2025 – Present" }
+  ],
+  "roles": [
+    {
+      "company": "CoLab Software",
+      "role": "Software Developer Co-op",
+      "dates": "Jan – Dec 2026",
+      "location": "St. John’s, NL",
+      "bullets": [
+        "Built C++ and Java integrations for Creo, Windchill and Teamcenter. Helped ship CoLab’s Creo integration so engineers could start design reviews from their CAD tool.",
+        "Automated Teamcenter builds and CI checks on Windows and Linux. Removed unnecessary Linux SDK dependencies, cutting the validated build kit from 2.4 GB to 1.1 GB.",
+        "Created one WiX installer for five Creo versions (8–12). It detects the installed version, selects the runtime and configures upgrades and uninstalls.",
+        "Added per-file upload errors to shared Go and Java libraries without breaking existing clients.",
+        "Made cancellation wait for confirmation from the upload worker, propagated it to nested uploads and handled cases where a transfer finished as the user clicked Cancel.",
+        "Migrated Windchill+ components to Java 21 and Jakarta Servlet, replacing unsupported vendor APIs and reflection-based compatibility code.",
+        "Identified unsupported 32-bit Windows FIPS artifacts during dependency review, prompting a downstream check to block that build configuration."
+      ]
+    },
+    {
+      "company": "Harvey Catering Ltd.",
+      "role": "Software Engineer",
+      "dates": "Sep – Dec 2025",
+      "location": "Remote",
+      "bullets": [
+        "Built dashboard features that used QR scan logs to show operations staff how airline meals moved from the kitchen to the aircraft."
+      ]
+    },
+    {
+      "company": "MUN Quant Society",
+      "role": "Volunteer Software Developer",
+      "dates": "Mar 2025 – Present",
+      "location": "St. John’s, NL",
+      "bullets": [
+        "Developed responsive sites for the society’s projects and events and tested layouts across browsers and devices."
+      ]
+    }
+  ],
+  "highlights": [
+    {
+      "name": "ProducePerfect",
+      "recognition": "Second prize · NL Eats Food Forward Innovation Challenge",
+      "dates": "Sep 2025",
+      "stack": "Flutter, Dart, Firebase, Google Maps",
+      "text": "Built a marketplace where farmers sell surplus or imperfect produce at a discount. Trained an image classifier to flag spoiled produce before listing and used live order updates to connect buyers with local delivery riders.",
+      "repo": "produceperfect"
+    },
+    {
+      "name": "Amazon Robotics Routing",
+      "recognition": "Winner · Amazon Fulfillment Technologies & Robotics Hackathon",
+      "dates": "Sep 2025",
+      "stack": "Python, graph algorithms",
+      "text": "Co-developed a Python router for a simulated network of fulfillment centers. Used Dijkstra’s algorithm to find the shortest path for each package across roads of different lengths.",
+      "repo": "AmazonRoboticsHackathon2025"
+    },
+    {
+      "name": "Taqi’s Billiards",
+      "recognition": "Interactive portfolio",
+      "stack": "React, Three.js, JavaScript, Web Audio",
+      "text": "Built a first-person pool hall with a fixed-step billiards simulation, keyboard and touch controls, and a text portfolio for visitors whose devices don’t support WebGL.",
+      "repo": "react-portfolio-1.0"
+    }
+  ],
+  "skills": {
+    "Languages": "C++, Java, Go, Python, JavaScript, TypeScript, Dart, Bash, PowerShell",
+    "Frameworks & APIs": "React, Flutter, Flask, Jakarta Servlet, REST, OData",
+    "Build & CI": "Git, GitHub Actions, Maven, CMake, WiX, Docker, Linux, Windows",
+    "Cloud & data": "AWS S3, GCP, SQLite, MySQL, MongoDB, Firebase, Firestore",
+    "Testing": "Unit, integration and regression tests; MSVC, g++ and Clang builds"
+  }
+}

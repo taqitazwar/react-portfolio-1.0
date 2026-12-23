@@ -237,7 +237,7 @@ const AboutMe = ({ setCurrentPage }) => {
   ];
 
   const personalInfo = {
-    bio: "I'm a Computer Science student at Memorial University of Newfoundland with a passion for software development and problem-solving. Currently pursuing my Bachelor of Science degree while gaining practical experience in customer service and sales. I enjoy working on coding projects, contributing to open-source initiatives, and am always eager to learn new technologies and expand my programming expertise. I'm actively seeking co-op opportunities to apply my technical skills in a professional software development environment.",
+    bio: "I study computer science and business at Memorial University of Newfoundland. I completed a year at CoLab Software building CAD integrations and am looking for a full-time software development role after graduation.",
     interests: [
       'Software Development',
       'Web Development',
@@ -254,7 +254,7 @@ const AboutMe = ({ setCurrentPage }) => {
 
   const achievements = [
     { title: 'Amazon Robotics Hackathon Winner', year: '2025', description: 'Tackled a real world challenge of routing packages efficiently through a network of fulfillment centers.' },
-    { title: 'NLEats Food Forward Hackthon Winner', year: '2025', description: 'Created a technical solution to reduce food insecurity in rural areas in Newfoundland.' },
+    { title: 'NL Eats Food Forward — Second Prize', year: '2025', description: 'Built ProducePerfect, a marketplace for surplus and imperfect produce.' },
     { title: 'Employee of the Month', year: '2024', description: 'Recognized for highest loyal membership generations increasing monthly revenue through email marketing' },
     { title: 'Sales Performance Excellence', year: '2023', description: 'Exceeded weekly sales targets through analytical approach and data-driven decisions' },
     { title: 'Daily Stars Highest Achievers Award', year: '2019', description: 'Awarded for exceptional academic performance and excellence in mathematics and science' },
