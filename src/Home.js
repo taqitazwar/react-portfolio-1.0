@@ -146,7 +146,7 @@ const Home = ({ setCurrentPage }) => {
                     <div className="open-to-work">
                       <div className="work-status-icon">💼</div>
                       <div className="work-status-text">
-                        <span className="status-main">Software Developer @ CoLab Software</span>
+                        <span className="status-main">CoLab Software · 2026 co-op completed</span>
                       </div>
                     </div>
                   </div>
@@ -172,7 +172,7 @@ const Home = ({ setCurrentPage }) => {
             </button>
             
             <a 
-              href="https://drive.google.com/file/d/1T0yb0ak5DSIsCsGM97vwX6KWUXILva5Y/view?usp=sharing" 
+              href="./Taqi-Tazwar-Resume.pdf"
               className="resume-btn interactive"
               target="_blank"
               rel="noopener noreferrer"
