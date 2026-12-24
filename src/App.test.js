@@ -3,6 +3,7 @@ import Lounge, { Bartender, CueControls } from './lounge/Lounge';
 import { finishTurn, newMatch } from './lounge/match';
 import { reply, scenes, topicFor } from './lounge/bartender';
 import { artwork } from './lounge/portfolio';
+import { cueForPrint, cues, unlockedCues } from './lounge/cues';
 
 test('the complete portfolio still works when WebGL is unavailable', () => {
   const log = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -84,4 +85,16 @@ test('every chat choice and photo exists, and roasts reflect the current rack', 
   expect(reply('roast', 0, { shots: 2, count: 0 })).toContain('zero balls');
   expect(reply('roast', 0, { shots: 3, count: 2 })).toContain('13 left');
   expect(reply('roast', 0, { shots: 25, won: true })).toContain('cleared');
+});
+
+test('viewing the walls unlocks the matching cues, including the résumé and both hackathons', () => {
+  expect(cues).toHaveLength(6);
+  expect(cueForPrint(9).id).toBe('tide');
+  expect(cueForPrint(1).prints).toEqual([1, 2]);
+  expect(cueForPrint(2).id).toBe('dragon');
+  expect(unlockedCues([1])).toEqual([]);
+  expect(unlockedCues([1, 2])).toEqual(['dragon']);
+  expect(unlockedCues([9])).toEqual(['tide']);
+  expect(unlockedCues([0, 1, 2, 9])).toEqual(['dragon', 'tide', 'storm']);
+  expect(artwork[9].photo).toBe('resume');
 });

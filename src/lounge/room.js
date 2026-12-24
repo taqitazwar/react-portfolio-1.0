@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { neon, paint, random, surface } from './art';
+import { cues } from './cues';
 import { bake, dark, gold, group, oak, pi, texture } from './models';
 
 const lit = color => new T.MeshBasicMaterial({ color });
@@ -127,6 +128,7 @@ export function makeRoom(scene, kit, prints) {
     box(g, dark, x, y, 0.146, 0.986, 1.29, 0.015);
     const print = face(g, new T.MeshBasicMaterial({ map: texture(prints[index]), color: 0xe0bba0 }), x, y, 0.164, 0.9, 1.2);
     print.userData.printIndex = index;
+    print.userData.wall = g;
     frames.push(print);
     box(g, gold, x, y + 0.787, 0.243, 0.58, 0.062, 0.129);
     box(g, amber, x, y + 0.751, 0.246, 0.554, 0.016, 0.115);
@@ -134,10 +136,11 @@ export function makeRoom(scene, kit, prints) {
   }
   const walls = [[0, -4.16, 0], [5.32, 0.33, -pi / 2], [0, 4.8, pi], [-5.32, 0.33, pi / 2]];
   // Leave room for the cue rack on the right and the bar on the left.
+  // The food-bank poster comes down so the back wall can hold the résumé.
   const exhibits = [
     null,
     { title: 'PROJECTS', centre: 1.06, prints: [5, 6] },
-    { title: 'VOLUNTEERING', centre: 0, prints: [3, 4] },
+    { title: 'VOLUNTEERING', centre: -2.55, prints: [3] },
     { title: 'TEAM SPORTS', centre: -2.15, prints: [7, 8] },
   ];
   walls.forEach(([x, z, yaw], i) => {
@@ -149,7 +152,7 @@ export function makeRoom(scene, kit, prints) {
     if (i) {
       const { title, centre, prints: pair } = exhibits[i];
       for (const dx of [-2.3, 0, 2.3]) sconce(g, centre + dx, 2.22, 0.12);
-      pair.forEach((index, j) => frame(g, centre + (j - 0.5) * 2.36, 2.23, index));
+      pair.forEach((index, j) => frame(g, centre + (pair.length === 1 ? 0 : (j - 0.5) * 2.36), 2.23, index));
       const sign = paint(640, 96, c => {
         c.fillStyle = '#24171a';
         c.fillRect(0, 0, 640, 96);
@@ -182,13 +185,6 @@ export function makeRoom(scene, kit, prints) {
   for (let i = 0; i < 3; i++) frame(galleryWall, (i - 1) * 1.265, 2.221, i);
   for (const s of [-1, 1]) cocktail(galleryWall, s * 1.03, 1.38);
   plant(room, 4.69, 0, -0.84, 1.45);
-  // Wall-mounted maple cues and triangle.
-  const cues = group(room, 5.08, 0, 1.34, -pi / 2);
-  for (const y of [0.49, 1.65]) box(cues, wood, 0, y, 0, 1.02, 0.09, 0.18);
-  for (let x = -0.4; x < 0.44; x += 0.16) {
-    cylinder(cues, 0xe1b477, x, 1.22, 0.083, 0.009, 1.43, 0.022);
-    cylinder(cues, dark, x, 0.734, 0.083, 0.021, 0.45, 0.027);
-  }
   const counter = group(room, bar.x, 0, bar.z, bar.yaw);
   box(counter, wood, 0, 0.505, 0, 4.17, 1.01, 0.63);
   box(counter, wood, 0, 1.026, 0, 4.36, 0.101, 0.878, 0.038);
@@ -247,5 +243,147 @@ export function makeRoom(scene, kit, prints) {
   shadow(room, 0, 0.012, 0, 4.94, 6.32, 1);
   bake(room);
   bake(shades);
-  return { head: bartender(scene, kit), frames };
+
+  const back = walls[2];
+  const resumeWall = group(scene, back[0], 0, back[1], back[2]);
+  const resume = face(resumeWall, new T.MeshBasicMaterial({ map: texture(prints[9]) }), 1.55, 2.18, 0.17, 1.52, 1.97);
+  resume.userData.printIndex = 9;
+  resume.userData.wall = resumeWall;
+  frames.push(resume);
+  box(resumeWall, gold, 1.55, 2.18, 0.12, 1.64, 2.09, 0.04);
+  const resumeSign = paint(640, 96, c => {
+    c.fillStyle = '#24171a';
+    c.fillRect(0, 0, 640, 96);
+    c.strokeStyle = c.fillStyle = '#ffce87';
+    c.lineWidth = 3;
+    c.strokeRect(5, 5, 630, 86);
+    c.font = '600 56px Oswald';
+    c.textAlign = 'center';
+    c.fillText('RÉSUMÉ', 320, 70);
+  });
+  face(resumeWall, new T.MeshBasicMaterial({ map: texture(resumeSign) }), 1.55, 3.42, 0.1, 1.7, 0.255);
+
+  const lockArt = paint(256, 96, c => {
+    c.fillStyle = '#100c12';
+    c.fillRect(0, 0, 256, 96);
+    c.strokeStyle = '#ffce87';
+    c.lineWidth = 6;
+    c.strokeRect(8, 8, 240, 80);
+    c.fillStyle = '#ffce87';
+    c.font = '600 42px Oswald';
+    c.textAlign = 'center';
+    c.fillText('LOCKED', 128, 62);
+  });
+
+  const rack = group(scene, 5.08, 0, 1.34, -pi / 2);
+  box(rack, wood, 0, 0.49, 0, 1.78, 0.09, 0.22);
+  box(rack, wood, 0, 1.72, 0, 1.78, 0.09, 0.22);
+  box(rack, gold, 0, 2.16, 0.02, 1.62, 0.028, 0.04);
+  const rackCues = cues.map((cue, index) => dressCue(rack, kit, (index - 2.5) * 0.26, cue, index));
+  const cueLocks = rackCues.map((cue, index) => {
+    const plate = face(cue, new T.MeshBasicMaterial({ map: texture(lockArt), transparent: true }), 0, 1.22, 0.06, 0.22, 0.082);
+    plate.userData.cueIndex = index;
+    return plate;
+  });
+  return { head: bartender(scene, kit), frames, cueLocks, rackCues };
+}
+
+function dressCue(rack, kit, x, cue, index) {
+  const { cylinder, sphere, box, glow, face } = kit;
+  const id = cue.id;
+  const g = group(rack, x, 0, 0.16);
+  const shaft = {
+    dragon: 0x146b40, fire: 0x2a0e0a, tide: 0x0f3d78, storm: 0x241448, grove: 0x2f4d28, pitch: 0x152038,
+  }[id];
+  const band = {
+    dragon: 0xf0c14d, fire: 0xff6a22, tide: 0x8aecff, storm: 0xf4f0ff, grove: 0xc4a15a, pitch: 0xf0d48a,
+  }[id];
+  cylinder(g, shaft, 0, 1.16, 0, 0.016, 1.22, 0.028);
+  for (const y of [0.56, 0.88, 1.2, 1.48]) cylinder(g, band, 0, y, 0, 0.03, 0.026, 0.03);
+  cylinder(g, darkBand(id), 0, 0.7, 0, 0.034, 0.46, 0.038);
+  cylinder(g, band, 0, 0.44, 0, 0.036, 0.05, 0.036);
+  cylinder(g, band, 0, 1.74, 0, 0.028, 0.04, 0.024);
+  if (id === 'dragon') {
+    for (let i = 0; i < 16; i++) {
+      const a = i * 0.62;
+      sphere(g, i % 3 ? 0x1c8a52 : 0xf0c14d, Math.sin(a) * 0.042, 1.52 + i * 0.02, Math.cos(a) * 0.042, 0.02, 0.016, 0.02);
+    }
+    sphere(g, 0x1c8a52, 0, 1.9, 0.02, 0.052, 0.044, 0.068);
+    sphere(g, 0x0f5a34, 0, 1.87, 0.09, 0.028, 0.02, 0.046);
+    sphere(g, 0xffe7a0, -0.024, 1.93, 0.048, 0.012);
+    sphere(g, 0xffe7a0, 0.024, 1.93, 0.048, 0.012);
+    sphere(g, 0x122018, -0.024, 1.932, 0.058, 0.006);
+    sphere(g, 0x122018, 0.024, 1.932, 0.058, 0.006);
+    box(g, 0xf0c14d, -0.038, 2.02, -0.01, 0.014, 0.11, 0.014).rotation.z = 0.42;
+    box(g, 0xf0c14d, 0.038, 2.02, -0.01, 0.014, 0.11, 0.014).rotation.z = -0.42;
+    box(g, 0xf7e2a0, -0.055, 1.88, 0.1, 0.07, 0.006, 0.006).rotation.z = 0.18;
+    box(g, 0xf7e2a0, 0.055, 1.88, 0.1, 0.07, 0.006, 0.006).rotation.z = -0.18;
+    box(g, 0xc42832, 0, 1.84, 0.11, 0.016, 0.04, 0.01);
+    glow(g, 0, 1.92, 0.08, 0.5, 0.5, 0x3dff9a, 0.5);
+  } else if (id === 'fire') {
+    cylinder(g, 0xff3b12, 0, 1.88, 0, 0.006, 0.2, 0.052, 12);
+    cylinder(g, 0xff8a1a, 0.01, 1.96, 0, 0.004, 0.16, 0.034, 12).rotation.z = 0.18;
+    cylinder(g, 0xffd56a, -0.008, 2.02, 0, 0.002, 0.12, 0.02, 10).rotation.z = -0.12;
+    sphere(g, 0xfff4c4, 0, 2.1, 0, 0.012, 0.03, 0.012);
+    sphere(g, 0xff6a22, 0.04, 1.84, 0.02, 0.014);
+    sphere(g, 0xffb02e, -0.038, 1.86, 0.01, 0.011);
+    glow(g, 0, 1.96, 0.04, 0.52, 0.7, 0xff5a1f, 0.78);
+  } else if (id === 'tide') {
+    sphere(g, 0x2f8fdb, 0, 1.86, 0.01, 0.07, 0.04, 0.05);
+    sphere(g, 0x7fe7ff, 0.04, 1.9, 0.02, 0.04, 0.03, 0.034);
+    sphere(g, 0xd8fbff, -0.03, 1.93, 0.03, 0.026, 0.02, 0.024);
+    sphere(g, 0x8aecff, 0.02, 1.97, 0.01, 0.016);
+    sphere(g, 0x4ecbff, -0.02, 1.8, 0.04, 0.012);
+    sphere(g, 0xd8fbff, 0.03, 1.76, 0.02, 0.009);
+    for (let i = 0; i < 8; i++) {
+      const a = i * 0.8;
+      sphere(g, i % 2 ? 0x7fe7ff : 0x2f8fdb, Math.sin(a) * 0.036, 1.5 + i * 0.028, Math.cos(a) * 0.036, 0.014, 0.01, 0.014);
+    }
+    glow(g, 0, 1.9, 0.04, 0.5, 0.52, 0x4ecbff, 0.58);
+  } else if (id === 'storm') {
+    sphere(g, 0x5c4a86, -0.02, 1.92, 0, 0.04, 0.028, 0.036);
+    sphere(g, 0x7d68b0, 0.028, 1.93, 0.01, 0.034, 0.026, 0.03);
+    sphere(g, 0x3d3266, 0, 1.89, 0.03, 0.03, 0.022, 0.028);
+    box(g, 0xfff6c8, 0.004, 1.8, 0.02, 0.016, 0.1, 0.016).rotation.z = 0.55;
+    box(g, 0xfff6c8, -0.018, 1.7, 0.02, 0.016, 0.08, 0.016).rotation.z = -0.7;
+    box(g, 0xc9b6ff, 0.02, 1.62, 0.01, 0.012, 0.07, 0.012).rotation.z = 0.4;
+    sphere(g, 0xf7f4ff, 0.04, 1.86, 0.03, 0.01);
+    glow(g, 0, 1.86, 0.04, 0.48, 0.56, 0xb9a6ff, 0.6);
+  } else if (id === 'grove') {
+    cylinder(g, 0x6a4324, 0, 1.84, 0, 0.012, 0.16, 0.016, 8);
+    cylinder(g, 0x6a4324, -0.03, 1.9, 0, 0.006, 0.1, 0.008, 6).rotation.z = 0.7;
+    cylinder(g, 0x6a4324, 0.032, 1.9, 0.01, 0.006, 0.1, 0.008, 6).rotation.z = -0.65;
+    sphere(g, 0x6f9a45, 0, 1.96, 0, 0.05, 0.036, 0.042);
+    sphere(g, 0x3f7230, -0.04, 1.92, 0.02, 0.032, 0.022, 0.028);
+    sphere(g, 0x8fbf58, 0.042, 1.93, 0.01, 0.03, 0.02, 0.026);
+    sphere(g, 0xc4a15a, 0.01, 1.82, 0.03, 0.016, 0.02, 0.016);
+    glow(g, 0, 1.92, 0.03, 0.44, 0.42, 0x8fd36a, 0.4);
+  } else {
+    sphere(g, 0xf4efe2, 0, 1.9, 0, 0.058);
+    for (const [dx, dy, rot] of [[0.02, 1.93, 0.4], [-0.02, 1.93, -0.4], [0.02, 1.87, -0.4], [-0.02, 1.87, 0.4]]) {
+      box(g, 0xb4232c, dx, dy, 0.04, 0.006, 0.03, 0.006).rotation.z = rot;
+    }
+    sphere(g, 0x1a2740, 0.03, 1.9, 0.04, 0.012);
+    sphere(g, 0xf0d48a, 0, 1.78, 0.02, 0.028);
+    box(g, 0x1a2740, 0, 1.78, 0.04, 0.03, 0.008, 0.008);
+    glow(g, 0, 1.88, 0.03, 0.4, 0.4, 0xf0d48a, 0.38);
+  }
+  const label = paint(160, 48, c => {
+    c.fillStyle = '#1a1214';
+    c.fillRect(0, 0, 160, 48);
+    c.fillStyle = '#ffe7b0';
+    c.font = '600 28px Oswald';
+    c.textAlign = 'center';
+    c.fillText(cue.name.toUpperCase(), 80, 34);
+  });
+  face(g, new T.MeshBasicMaterial({ map: texture(label) }), 0, 0.64, 0.05, 0.24, 0.078);
+  g.traverse(obj => {
+    obj.userData.cueIndex = index;
+    if (obj.isSprite) obj.visible = false;
+  });
+  return g;
+}
+
+function darkBand(id) {
+  return { dragon: 0x5a1d22, fire: 0x1a0b09, tide: 0x0c2344, storm: 0x140e28, grove: 0x5a3a22, pitch: 0x0d1422 }[id];
 }

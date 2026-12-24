@@ -76,4 +76,9 @@ export const artwork = [
   { print: 5, details: bots[1] },
   { print: 6, details: sports[0] },
   { print: 7, details: sports[1] },
+  {
+    photo: 'resume', print: 0, label: 'RÉSUMÉ', date: '2026',
+    alt: 'Taqi Tazwar software developer résumé',
+    details: ['Résumé', 'One page · PDF', 'The wall copy of the résumé. Open the PDF if you want the file itself.'],
+  },
 ];

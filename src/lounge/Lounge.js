@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { artwork, bots, community, experience, posts, projects, resumeUrl } from './portfolio';
+import { cueForPrint, cueReady, cues, seenCount, unlockedCues, wallPrints } from './cues';
 import { reply, scenes, topicFor, shotComment } from './bartender';
 import { goal, newMatch } from './match';
 import teamPhoto from './connect.webp';
@@ -32,7 +33,7 @@ function Icon({ name }) {
 }
 
 const tabs = ['About', 'Projects', 'Experience', 'Community', 'Contact'];
-const actions = { talk: 'Talk to Taqi', pool: 'Play Taqi', gallery: 'Gallery' };
+const actions = { talk: 'Talk to Taqi', pool: 'Play Taqi', gallery: 'Gallery', cues: 'Cue rack' };
 const questions = ['about', 'work', 'bots', 'sports', 'projects', 'plane', 'farewell', 'community', 'hire'];
 
 function Resume() {
@@ -142,15 +143,22 @@ export function Bartender({ score, portfolio, open }) {
   </>;
 }
 
-function Panel({ mode, close, portfolio, tab, select, prints, firstPrint, score, open }) {
+function Panel({ mode, close, portfolio, tab, select, prints, firstPrint, score, open, seen, see, take }) {
   const dialog = useRef(null);
-  const [index, setIndex] = useState(firstPrint);
-  const { details: [title, subtitle, story], photo, alt, credit } = artwork[index];
+  const [index, setIndex] = useState(wallPrints.includes(firstPrint) ? firstPrint : wallPrints[0]);
+  const shown = artwork[index] || artwork[0];
+  const { details: [title, subtitle, story], photo, alt, credit } = shown;
+  const cue = cues[firstPrint];
+  const wallCue = cueForPrint(index);
   useEffect(() => {
     const el = dialog.current;
     el.showModal();
     return () => el.close();
   }, []);
+  useEffect(() => {
+    if (mode === 'gallery') see(index);
+    if (mode === 'resume') see(9);
+  }, [mode, index, see]);
   return <dialog ref={dialog} className={mode} aria-labelledby="title" onCancel={e => { e.preventDefault(); close(); }}
     onClick={e => { if (e.target === dialog.current) close(); }}>
     <div className="paper">
@@ -163,19 +171,44 @@ function Panel({ mode, close, portfolio, tab, select, prints, firstPrint, score,
         <p>As promised! These are the people I worked with during my year at CoLab.</p>
         <img className="print" src={teamPhoto} alt="The original CoLab Connect team on a video call" />
       </>}
+      {mode === 'rack' && <>
+        <small>Right wall</small>
+        <h2 id="title">Cue rack</h2>
+        <p>Each cue stays locked until you view its walls. The résumé frees Tide. Both hackathons free Dragon.</p>
+        <div className="rack">{cues.map((item, i) => {
+          const ready = cueReady(item, seen);
+          return <button key={item.id} className={ready ? '' : 'locked'} onClick={() => take(i)}>
+            <i style={{ background: item.swatch }} />
+            <span><b>{item.name}</b><small>{ready ? `Use at the table · ${item.unlocks}` : `Locked · ${item.unlocks}`}</small></span>
+          </button>;
+        })}</div>
+      </>}
+      {mode === 'locked' && cue && <>
+        <small>Locked cue</small>
+        <h2 id="title">{cue.name}</h2>
+        <p>View {cue.unlocks} on the walls to unlock this cue. {seenCount(cue, seen)} of {cue.prints.length} seen.</p>
+      </>}
+      {mode === 'resume' && <>
+        <small>Back wall · Résumé</small>
+        <h2 id="title">Taqi Tazwar</h2>
+        <img className="print resume-sheet" src={prints[9]} alt="Taqi Tazwar software developer résumé" />
+        <p>Viewing this wall unlocks the Tide cue.</p>
+        <a href={resumeUrl} target="_blank" rel="noreferrer">Open the PDF ↗</a>
+      </>}
       {mode === 'gallery' && <>
         <img className="print" src={prints[index]} alt={alt || `${title} — illustrated print`} />
         <section aria-live="polite">
-          <small>Gallery &nbsp; / &nbsp; {index + 1} of {artwork.length}</small>
+          <small>{wallPrints.indexOf(index) + 1} of {wallPrints.length}{wallCue ? ` · ${wallCue.name}` : ''}</small>
           <h2 id="title">{title}</h2><strong>{subtitle}</strong><p>{story}</p>
-          {photo && <a href={posts[photo]}>{credit || 'My LinkedIn post'} ↗</a>}
+          {wallCue && <p>{cueReady(wallCue, seen) ? `The ${wallCue.name} cue is unlocked.` : `View ${wallCue.unlocks} to unlock the ${wallCue.name} cue.`}</p>}
+          {photo && photo !== 'resume' && <a href={posts[photo]}>{credit || 'My LinkedIn post'} ↗</a>}
           <button className="wall-link" onClick={() => portfolio(index === 0 ? 'Experience' :
             [1, 2, 5, 6].includes(index) ? 'Projects' : 'Community')}>
             {index === 0 ? 'Work experience' : [1, 2, 5, 6].includes(index) ? 'Projects & video demos' : 'Volunteering & sports'} ↗
           </button>
           <div className="row">
-            <button className="round" aria-label="Previous print" onClick={() => setIndex((index + artwork.length - 1) % artwork.length)}><Icon name="back" /></button>
-            <button className="round" aria-label="Next print" onClick={() => setIndex((index + 1) % artwork.length)}><Icon name="next" /></button>
+            <button className="round" aria-label="Previous print" onClick={() => setIndex(wallPrints[(wallPrints.indexOf(index) + wallPrints.length - 1) % wallPrints.length])}><Icon name="back" /></button>
+            <button className="round" aria-label="Next print" onClick={() => setIndex(wallPrints[(wallPrints.indexOf(index) + 1) % wallPrints.length])}><Icon name="next" /></button>
           </div>
         </section>
       </>}
@@ -183,7 +216,8 @@ function Panel({ mode, close, portfolio, tab, select, prints, firstPrint, score,
   </dialog>;
 }
 
-export function CueControls({ engine, score, putDown, talk, reward, walk }) {
+export function CueControls({ engine, score, putDown, talk, reward, walk, held }) {
+  const cue = cues.find(item => item.id === held);
   const [asked, setAsked] = useState(false);
   const waiting = score.turn === 'taqi' && !score.winner;
   const ready = !score.winner && !score.moving && !waiting;
@@ -200,6 +234,7 @@ export function CueControls({ engine, score, putDown, talk, reward, walk }) {
       </div>
       <div className="cue-hint">
         <b>{score.duel ? `You ${score.you} : ${score.taqi} Taqi · First to ${goal}` : `${score.count}/15 sunk · ${score.shots} shots`}</b>
+        <span>{cue ? `${cue.name} cue` : 'House cue'}</span>
         <span>{score.winner ? (score.winner === 'you' ? 'You win!' : 'Taqi wins') : waiting ? 'Taqi’s shot' : score.moving ? 'Your shot' : 'Tap felt to aim'}</span>
       </div>
       <div className="cue-walk">
@@ -235,15 +270,49 @@ export default function Lounge() {
   const [sound, setSound] = useState(false);
   const [tab, select] = useState('About');
   const [score, setScore] = useState({ ...newMatch(), shots: 0, count: 0 });
+  const [seen, setSeen] = useState([]);
+  const [held, setHeld] = useState(null);
+  const seenRef = useRef([]);
+  const see = useCallback(index => {
+    if (seenRef.current.includes(index)) return;
+    seenRef.current = [...seenRef.current, index];
+    setSeen(seenRef.current);
+  }, []);
+  const take = useCallback(index => {
+    const cue = cues[index];
+    if (!cue) return;
+    if (!cueReady(cue, seenRef.current)) {
+      setFirstPrint(index);
+      setMode('locked');
+      return;
+    }
+    setHeld(cue.id);
+    setCueInHand(true);
+    setMode('room');
+  }, []);
   const open = useCallback((value, index = 0) => {
     if (value === 'pool') {
       setCueInHand(true);
       setMode('room');
       return;
     }
-    setFirstPrint(index);
+    if (value === 'cue') {
+      take(index);
+      return;
+    }
+    if (value === 'cues') {
+      setMode('rack');
+      return;
+    }
+    if (value === 'gallery' && index === 9) {
+      see(9);
+      setMode('resume');
+      return;
+    }
+    if (value === 'gallery') see(wallPrints.includes(index) ? index : 0);
+    setFirstPrint(value === 'gallery' && !wallPrints.includes(index) ? 0 : index);
     setMode(value);
-  }, []);
+  }, [see, take]);
   const portfolio = (name = 'About') => { select(name); open('portfolio'); };
   useEffect(() => {
     let active = true;
@@ -277,8 +346,10 @@ export default function Lounge() {
       if (mode === 'room' && e.key === 'Escape') setCueInHand(false);
     }
     window.addEventListener('keydown', escape);
+    engine.current?.unlock(unlockedCues(seen));
+    engine.current?.equip(held);
     return () => window.removeEventListener('keydown', escape);
-  }, [mode, cueInHand, prints]);
+  }, [mode, cueInHand, prints, seen, held]);
   async function toggleSound() {
     try {
       await engine.current.audio.toggle(!sound);
@@ -321,10 +392,10 @@ export default function Lounge() {
         <span>{cueInHand ? 'Walk' : 'Drag to look'}</span>
         <button className="round" aria-label="Reset view" onClick={() => engine.current?.resetView()}><Icon name="reset" /></button>
       </div>
-      {cueInHand && <CueControls key={`${score.duel}-${score.shots}`} engine={engine.current} score={score}
+      {cueInHand && <CueControls key={`${score.duel}-${score.shots}`} engine={engine.current} score={score} held={held}
         putDown={() => setCueInHand(false)} talk={() => open('talk')} reward={() => open('reward')}
         walk={(key, pressed) => engine.current?.hold(key, pressed)} />}
     </div>
-    {mode !== 'room' && <Panel key={mode} mode={mode} tab={tab} select={select} portfolio={portfolio} prints={prints} firstPrint={firstPrint} score={score} open={open} close={() => open('room')} />}
+    {mode !== 'room' && <Panel key={`${mode}-${firstPrint}`} mode={mode} tab={tab} select={select} portfolio={portfolio} prints={prints} firstPrint={firstPrint} score={score} open={open} seen={seen} see={see} take={take} close={() => open('room')} />}
   </main>;
 }

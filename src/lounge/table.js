@@ -52,15 +52,62 @@ export function makeTable(scene, kit, balls) {
     return { ball, shade: shadow(scene, 0, clothY + 0.001, 0, R * 3.85, R * 3.85, 1) };
   });
   const stick = group(scene);
+  let equipped = null;
   function section(color, start, end, r1, r2) {
     cylinder(stick, color, 0, 0, (start + end) / 2, r2, end - start, r1, 14).rotation.x = pi / 2;
   }
-  section(0x4aa8bd, 0, 0.012, 0.009, 0.009);
-  section(0xfff1cb, 0.012, 0.053, 0.009, 0.009);
-  section(0xf9c97e, 0.053, 1.03, 0.009, 0.019);
-  section(dark, 1.03, 1.51, 0.019, 0.023);
-  section(gold, 1.51, 1.543, 0.023, 0.023);
-  bake(stick);
+  function ornament(id) {
+    const z = 1.6;
+    if (id === 'dragon') {
+      sphere(stick, 0x1c8a52, 0, 0.01, z, 0.028, 0.024, 0.036);
+      sphere(stick, 0xffe7a0, -0.012, 0.02, z + 0.02, 0.007);
+      sphere(stick, 0xffe7a0, 0.012, 0.02, z + 0.02, 0.007);
+      box(stick, 0xf0c14d, -0.016, 0.03, z - 0.01, 0.008, 0.04, 0.008).rotation.x = 0.4;
+      box(stick, 0xf0c14d, 0.016, 0.03, z - 0.01, 0.008, 0.04, 0.008).rotation.x = -0.4;
+    } else if (id === 'fire') {
+      cylinder(stick, 0xff3b12, 0, 0, z, 0.004, 0.08, 0.026, 10).rotation.x = pi / 2;
+      cylinder(stick, 0xffd56a, 0, 0, z + 0.03, 0.002, 0.05, 0.014, 8).rotation.x = pi / 2;
+    } else if (id === 'tide') {
+      sphere(stick, 0x2f8fdb, 0, 0, z, 0.03, 0.02, 0.028);
+      sphere(stick, 0x7fe7ff, 0.016, 0.012, z + 0.02, 0.014);
+      sphere(stick, 0xd8fbff, -0.014, 0.01, z + 0.016, 0.01);
+    } else if (id === 'storm') {
+      sphere(stick, 0x5c4a86, 0, 0.01, z, 0.026, 0.018, 0.024);
+      box(stick, 0xfff6c8, 0.006, -0.01, z + 0.03, 0.008, 0.008, 0.05).rotation.x = 0.5;
+    } else if (id === 'grove') {
+      cylinder(stick, 0x6a4324, 0, 0, z, 0.008, 0.05, 0.01, 8).rotation.x = pi / 2;
+      sphere(stick, 0x6f9a45, 0, 0.01, z + 0.03, 0.028, 0.02, 0.024);
+    } else if (id === 'pitch') {
+      sphere(stick, 0xf4efe2, 0, 0, z, 0.026);
+      sphere(stick, 0x1a2740, 0.01, 0.012, z + 0.016, 0.008);
+    }
+  }
+  function dress(id) {
+    while (stick.children.length) stick.remove(stick.children[0]);
+    const theme = {
+      dragon: [0x1c8a52, 0xf0c14d, 0x0f5a34],
+      fire: [0xff5a1f, 0xffd56a, 0x2a0e0a],
+      tide: [0x2f8fdb, 0x8aecff, 0x0f3d78],
+      storm: [0x8d6bff, 0xf4f0ff, 0x241448],
+      grove: [0x6f9a45, 0xc4a15a, 0x2f4d28],
+      pitch: [0xd7b15a, 0xf4efe2, 0x152038],
+    }[id];
+    if (!theme) {
+      section(0x4aa8bd, 0, 0.012, 0.009, 0.009);
+      section(0xfff1cb, 0.012, 0.053, 0.009, 0.009);
+      section(0xf9c97e, 0.053, 1.03, 0.009, 0.019);
+      section(dark, 1.03, 1.51, 0.019, 0.023);
+      section(gold, 1.51, 1.543, 0.023, 0.023);
+      return;
+    }
+    section(theme[1], 0, 0.012, 0.009, 0.009);
+    section(0xfff1cb, 0.012, 0.053, 0.009, 0.009);
+    section(theme[0], 0.053, 1.03, 0.009, 0.019);
+    section(theme[2], 1.03, 1.51, 0.019, 0.023);
+    section(theme[1], 1.51, 1.543, 0.023, 0.023);
+    ornament(id);
+  }
+  dress(null);
   const guide = group(scene);
   const ghost = new T.Mesh(new T.RingGeometry(R - 0.008, R, 32), new T.MeshBasicMaterial({ color: 0xfff9db }));
   ghost.rotation.x = -pi / 2;
@@ -85,7 +132,7 @@ export function makeTable(scene, kit, balls) {
   const drawCue = trail(0xfff9db, 72);
   const drawTarget = trail(0xffb529, 7);
   let preview;
-  return (state, cueInHand, dt) => {
+  const update = (state, cueInHand, dt) => {
     const { balls, moving, match } = state;
     const { angle, power } = match.turn === 'taqi' && state.opponent ? state.opponent : state;
     balls.forEach((b, i) => {
@@ -119,5 +166,13 @@ export function makeTable(scene, kit, balls) {
     stick.position.set(cue.x, clothY + R, cue.z);
     stick.rotation.set(-0.123, -angle, 0, 'YXZ');
     stick.translateZ(R + power * 0.0013);
+  };
+  return {
+    update,
+    equip(id) {
+      if (equipped === id) return;
+      equipped = id;
+      dress(id);
+    },
   };
 }

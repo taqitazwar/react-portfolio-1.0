@@ -6,6 +6,7 @@ import { rack, shoot, step, stepSize, R, X, Z } from './pool';
 import { finishTurn, lineUp, newMatch, taqiShot } from './match';
 import { soundtrack } from './sound';
 import { paint, poster } from './art';
+import { cues } from './cues';
 import { artwork } from './portfolio';
 
 const { clamp, lerp } = T.MathUtils;
@@ -14,6 +15,7 @@ const targets = {
   talk: new T.Vector3(-3.27, 0.82, -1.97),
   pool: new T.Vector3(0, 0.91, 0.33),
   gallery: new T.Vector3(3.46, 1.16, -2.74),
+  cues: new T.Vector3(4.15, 1.2, 1.34),
 };
 
 function local(x, z, wall) {
@@ -45,6 +47,10 @@ export function loadPictures() {
       image.src = `./gallery/${photo}.webp`;
       try {
         await image.decode();
+        if (photo === 'resume') {
+          const frame = paint(image.width, image.height, c => c.drawImage(image, 0, 0));
+          return { frame, src: image.src };
+        }
         const frame = paint(480, 640, c => {
           c.fillStyle = '#fbe2ac';
           c.fillRect(0, 0, 480, 640);
@@ -78,12 +84,12 @@ export function mountRoom(canvas, pins, onOpen, onScore, onReady, onLost, pictur
   const camera = new T.PerspectiveCamera(59, 1, 0.025, 32);
   const kit = models();
   const prints = pictures.map(p => p.frame);
-  const { head, frames } = makeRoom(scene, kit, prints);
+  const { head, frames, cueLocks, rackCues } = makeRoom(scene, kit, prints);
   const host = head.parent;
   const barSpot = host.position.clone();
   const tableSpot = new T.Vector3(-0.73, 0, -2.15);
   let game = initialGame();
-  const updateTable = makeTable(scene, kit, game.balls);
+  const table = makeTable(scene, kit, game.balls);
   const audio = soundtrack();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const player = { ...start };
@@ -177,9 +183,11 @@ export function mountRoom(canvas, pins, onOpen, onScore, onReady, onLost, pictur
   }
   function pick(nx, ny) {
     ray.setFromCamera(new T.Vector2(nx, ny), camera);
+    const [cue] = ray.intersectObjects(rackCues, true);
     const [print] = ray.intersectObjects(frames, false);
-    let nearest = print?.distance ?? Infinity;
-    let result = print ? ['gallery', print.object.userData.printIndex] : null;
+    let nearest = cue?.distance ?? print?.distance ?? Infinity;
+    let result = cue ? ['cue', cue.object.userData.cueIndex]
+      : print ? ['gallery', print.object.userData.printIndex] : null;
     for (const [name, min, max] of [
       ['pool', [-0.94, 0.47, -1.68], [0.94, 0.94, 1.68]],
       ['talk', [host.position.x - 0.4, 0, host.position.z - 0.32], [host.position.x + 0.4, 2, host.position.z + 0.47]],
@@ -295,7 +303,7 @@ export function mountRoom(canvas, pins, onOpen, onScore, onReady, onLost, pictur
     const dt = Math.min(0.066, (now - (previous || now)) / 1000);
     if (mode === 'room') walk(dt);
     physics(dt, now);
-    updateTable(game, cueInHand, dt);
+    table.update(game, cueInHand, dt);
     view(dt);
     const atTable = cueInHand && game.match.duel;
     host.position.copy(atTable ? tableSpot : barSpot);
@@ -326,6 +334,15 @@ export function mountRoom(canvas, pins, onOpen, onScore, onReady, onLost, pictur
     strike,
     getPower() { return game.power; },
     power(value) { game.power = value; wake(); },
+    equip(id) { table.equip(id); wake(); },
+    unlock(cueIds) {
+      rackCues.forEach((cue, index) => {
+        const open = cueIds.includes(cues[index].id);
+        cueLocks[index].visible = !open;
+        cue.traverse(obj => { if (obj.isSprite) obj.visible = open; });
+      });
+      wake();
+    },
     reset(duel = game.match.duel) {
       game = { ...initialGame(duel), power: game.power };
       accumulator = thinking = 0;

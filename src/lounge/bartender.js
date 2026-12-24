@@ -83,7 +83,7 @@ export const scenes = {
   },
   gallery: {
     label: 'Show me the photos.',
-    lines: ['Here’s CoLab team week. Beat me at pool to see the original Connect crew.'],
+    lines: ['The cues stay locked until you look. Unlock one, take it, and shoot with it. The résumé frees Tide.'],
     photo: 0, next: ['farewell', 'projects', 'community'],
   },
   drink: {
